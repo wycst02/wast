@@ -75,6 +75,9 @@ public final class JSONGeneral {
     //    protected final static long BACKSLASH_MASK = 0xA3A3A3A3A3A3A3A3L;
     final static String[] ESCAPE_VALUES = new String[256];
     final static boolean[] NO_ESCAPE_FLAGS = new boolean[256];
+    // byte-writer only (UTF-8 output): same as above, plus Latin1 >=0x80 marked as escape -> 2-byte UTF-8 pair
+    final static String[] UTF8_ESCAPE_VALUES = new String[256];
+    final static boolean[] UTF8_NO_ESCAPE_FLAGS = new boolean[256];
 
     final static String MONTH_ABBR[] = {
             "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -184,6 +187,12 @@ public final class JSONGeneral {
                     }
             }
             NO_ESCAPE_FLAGS[i] = !(i < 32 || i == '"' || i == '\\');
+            UTF8_ESCAPE_VALUES[i] = ESCAPE_VALUES[i];
+            UTF8_NO_ESCAPE_FLAGS[i] = NO_ESCAPE_FLAGS[i];
+            if (i >= 0x80) {
+                UTF8_NO_ESCAPE_FLAGS[i] = false;
+                UTF8_ESCAPE_VALUES[i] = "" + (char) (0xC0 | (i >> 6)) + (char) (0x80 | (i & 0x3F));
+            }
         }
 
         if (EnvUtils.JDK_VERSION < 25f) {

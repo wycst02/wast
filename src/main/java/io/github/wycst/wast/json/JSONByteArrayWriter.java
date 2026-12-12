@@ -362,10 +362,10 @@ class JSONByteArrayWriter extends JSONWriter {
         for (int i = sourceOff, len = source.length; i < len; ++i) {
             byte b;
             int index;
-            if (isNoEscape(index = (b = source[i]) & 0xFF)) {
+            if (JSONGeneral.UTF8_NO_ESCAPE_FLAGS[index = (b = source[i]) & 0xFF]) {
                 target[targetOff++] = b;
             } else {
-                String escapeStr = JSONGeneral.ESCAPE_VALUES[index];
+                String escapeStr = JSONGeneral.UTF8_ESCAPE_VALUES[index];
                 int escapesLen = escapeStr.length();
                 for (int j = 0; j < escapesLen; ++j) {
                     target[targetOff++] = (byte) escapeStr.charAt(j);
@@ -431,10 +431,10 @@ class JSONByteArrayWriter extends JSONWriter {
                 if (i < len) { // i <= len - 1
                     byte b;
                     int index;
-                    if (JSONGeneral.NO_ESCAPE_FLAGS[index = (b = bytes[i]) & 0xFF]) {
+                    if (JSONGeneral.UTF8_NO_ESCAPE_FLAGS[index = (b = bytes[i]) & 0xFF]) {
                         buf[count++] = b;
                     } else {
-                        String escapeStr = JSONGeneral.ESCAPE_VALUES[index];
+                        String escapeStr = JSONGeneral.UTF8_ESCAPE_VALUES[index];
                         int escapesLen = escapeStr.length();
                         for (int j = 0; j < escapesLen; ++j) {
                             buf[count++] = (byte) escapeStr.charAt(j);
@@ -448,7 +448,7 @@ class JSONByteArrayWriter extends JSONWriter {
             for (; i < len; ++i) {
                 byte b = bytes[i];
                 String escapeStr;
-                if ((escapeStr = JSONGeneral.ESCAPE_VALUES[b & 0xFF]) != null) {
+                if ((escapeStr = JSONGeneral.UTF8_ESCAPE_VALUES[b & 0xFF]) != null) {
                     int length = i - beginIndex;
                     expandCapacity(count + length + (5 + SECURITY_UNCHECK_SPACE));
                     if (length > 0) {
