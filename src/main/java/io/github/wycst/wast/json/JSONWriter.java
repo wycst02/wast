@@ -622,7 +622,8 @@ public abstract class JSONWriter extends Writer {
      * When the bytes are determined, one reflection can be reduced
      */
     public final void writeJSONStringBytes(String value, byte[] bytes) throws IOException {
-        if (bytes.length == value.length()) {
+        if (bytes.length == value.length()
+                && !EnvUtils.JDK_AGENT_INSTANCE.hasNegatives(bytes, 0, bytes.length)) {
             writeLatinJSONString(value, bytes);
         } else {
             writeUTF16JSONString(value, bytes);
