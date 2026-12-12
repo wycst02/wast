@@ -77,9 +77,17 @@ public enum ReadOption {
     DisableCacheMapKey,
 
     /**
-     * Strict mode
+     * Strict mode(only for pojo field match)
      */
-    StrictMode;
+    StrictMode,
+
+    /**
+     * Compatibility mode: umbrella switch for all lenient syntax behaviours.
+     * <p> Keeps lenient parsing for non-standard JSON inputs (loose number grammar,
+     * invalid escape sequences, raw control chars in strings, bare null key etc.),
+     * and implicitly enables AllowSingleQuotes, AllowLastEndComma and AllowComment.
+     */
+    CompatibleMode;
 
     // Currently supports up to 32 configuration items; if exceeding 32, change this type to long
     final int value;

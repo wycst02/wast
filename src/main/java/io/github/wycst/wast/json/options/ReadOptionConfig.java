@@ -71,6 +71,7 @@ public final class ReadOptionConfig {
 
     public final boolean unMatchedEmptyAsNull;
     public final boolean strictMode;
+    public final boolean compatibleMode;
 
     public static ReadOptionConfig of(ReadOption... readOptions) {
         return readOptions.length == 0 ? DEFAULT : of(ReadOption.masks(readOptions));
@@ -102,17 +103,25 @@ public final class ReadOptionConfig {
 
     public ReadOptionConfig(int mask) {
         this.mask = mask;
+        // CompatibleMode is the umbrella switch for all lenient syntax behaviours
+        // NOTE: AllowUnquotedFieldNames is NOT forced: its generic key path is not
+        // equivalent to the legacy bare-null-key exemption and hits parseKeyOfMap issues
+        int m = (mask & ReadOption.CompatibleMode.value) != 0
+                ? mask | ReadOption.AllowSingleQuotes.value
+                | ReadOption.AllowLastEndComma.value | ReadOption.AllowComment.value
+                : mask;
         this.byteArrayFromHexString = (mask & ReadOption.ByteArrayFromHexString.value) != 0;
         this.unknownEnumAsNull = (mask & ReadOption.UnknownEnumAsNull.value) != 0;
-        this.allowSingleQuotes = (mask & ReadOption.AllowSingleQuotes.value) != 0;
-        this.allowUnquotedFieldNames = (mask & ReadOption.AllowUnquotedFieldNames.value) != 0;
-        this.allowComment = (mask & ReadOption.AllowComment.value) != 0;
-        this.allowLastEndComma = (mask & ReadOption.AllowLastEndComma.value) != 0;
+        this.allowSingleQuotes = (m & ReadOption.AllowSingleQuotes.value) != 0;
+        this.allowUnquotedFieldNames = (m & ReadOption.AllowUnquotedFieldNames.value) != 0;
+        this.allowComment = (m & ReadOption.AllowComment.value) != 0;
+        this.allowLastEndComma = (m & ReadOption.AllowLastEndComma.value) != 0;
         this.useDefaultFieldInstance = (mask & ReadOption.UseDefaultFieldInstance.value) != 0;
         this.useBigDecimalAsDefault = (mask & ReadOption.UseBigDecimalAsDefault.value) != 0;
         this.disableCacheMapKey = (mask & ReadOption.DisableCacheMapKey.value) != 0;
         this.unMatchedEmptyAsNull = (mask & ReadOption.UnMatchedEmptyAsNull.value) != 0;
         this.strictMode = (mask & ReadOption.StrictMode.value) != 0;
+        this.compatibleMode = (mask & ReadOption.CompatibleMode.value) != 0;
         // this.ignoreEscapeCheck = (mask & ReadOption.IgnoreEscapeCheck.value) != 0;
     }
 }

@@ -333,6 +333,10 @@ final class JSONDefaultParser {
                         empty = false;
                         key = JSONGeneral.parseKeyOfMap(buf, fieldKeyFrom, i, true);
                     } else {
+                        if (!parseContext.optionConfig.compatibleMode) {
+                            String errorContextTextAt = JSONGeneral.createErrorContextText(buf, i);
+                            throw new JSONException("Syntax error, at pos " + i + ", context text by '" + errorContextTextAt + "', unexpected '" + ch + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
+                        }
                         int j = i;
                         boolean isNullKey = false;
                         key = null;
@@ -342,7 +346,7 @@ final class JSONDefaultParser {
                         }
                         if (!isNullKey) {
                             String errorContextTextAt = JSONGeneral.createErrorContextText(buf, j);
-                            throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + ch + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames ");
+                            throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + ch + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
                         }
                     }
                 }
@@ -412,7 +416,7 @@ final class JSONDefaultParser {
                 if (i > beginIndex) {
                     writer.write(buf, beginIndex, i - beginIndex);
                 }
-                i = beginIndex = JSONGeneral.escapeNextChars(buf, buf[i + 1], i, writer);
+                i = beginIndex = JSONGeneral.escapeNextChars(buf, buf[i + 1], i, writer, jsonParseContext);
             } else {
                 jsonParseContext.endIndex = i;
                 len = i - beginIndex;
@@ -529,7 +533,11 @@ final class JSONDefaultParser {
                     parseContext.leave();
                 }
             }
-            case '\'':
+            case '\'': {
+                if (!parseContext.optionConfig.compatibleMode) {
+                    throw new JSONException("Syntax error, at pos " + i + ", the single quote symbol ' is not allowed here, use ReadOption.CompatibleMode to permit");
+                }
+            }
             case '"': {
                 return stringDeserializer.deserializeString(source, bytes, i, b, GenericParameterizedType.StringType, parseContext);
             }
@@ -564,7 +572,11 @@ final class JSONDefaultParser {
                     parseContext.leave();
                 }
             }
-            case '\'':
+            case '\'': {
+                if (!parseContext.optionConfig.compatibleMode) {
+                    throw new JSONException("Syntax error, at pos " + i + ", the single quote symbol ' is not allowed here, use ReadOption.CompatibleMode to permit");
+                }
+            }
             case '"': {
                 return stringDeserializer.deserializeString(source, buf, i, ch, null, parseContext);
             }
@@ -649,6 +661,10 @@ final class JSONDefaultParser {
                         empty = false;
                         key = JSONGeneral.parseKeyOfMap(bytes, fieldKeyFrom, i, true);
                     } else {
+                        if (!parseContext.optionConfig.compatibleMode) {
+                            String errorContextTextAt = JSONGeneral.createErrorContextText(bytes, i);
+                            throw new JSONException("Syntax error, at pos " + i + ", context text by '" + errorContextTextAt + "', unexpected '" + b + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
+                        }
                         int j = i;
                         boolean isNullKey = false;
                         key = null;
@@ -658,7 +674,7 @@ final class JSONDefaultParser {
                         }
                         if (!isNullKey) {
                             String errorContextTextAt = JSONGeneral.createErrorContextText(bytes, j);
-                            throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + b + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames ");
+                            throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + b + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
                         }
                     }
                 }

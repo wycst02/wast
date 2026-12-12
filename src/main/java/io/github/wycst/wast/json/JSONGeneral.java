@@ -84,7 +84,7 @@ public final class JSONGeneral {
             "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     };
 
-    final static int[] ESCAPE_CHARS = new int[160];
+    final static int[] ESCAPE_CHARS = new int[256];
     final static byte[] HEX_DIGITS_REVERSE = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, -1, -1, -1, -1, -1, -1, -1, 10, 11, 12, 13, 14, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 10, 11, 12, 13, 14, 15};
 
     // cache keys
@@ -92,14 +92,17 @@ public final class JSONGeneral {
     static final JSONKeyValueMap<String> KEY_8_TABLE = new JSONKeyValueMap<String>(2048);
 
     static {
-        for (int i = 0; i < 160; i++) {
-            ESCAPE_CHARS[i] = i;
+        for (int i = 0; i < ESCAPE_CHARS.length; i++) {
+            ESCAPE_CHARS[i] = -2;
         }
         ESCAPE_CHARS['n'] = '\n';
         ESCAPE_CHARS['r'] = '\r';
         ESCAPE_CHARS['t'] = '\t';
         ESCAPE_CHARS['b'] = '\b';
         ESCAPE_CHARS['f'] = '\f';
+        ESCAPE_CHARS['"'] = '"';
+        ESCAPE_CHARS['\\'] = '\\';
+        ESCAPE_CHARS['/'] = '/';
         ESCAPE_CHARS['u'] = -1;
     }
 
@@ -840,22 +843,21 @@ public final class JSONGeneral {
      * @param writer
      * @return
      */
-    protected final static int escapeNextChars(char[] buf, char next, int escapeIndex, JSONCharArrayWriter writer) {
-        if (next < ESCAPE_CHARS.length) {
-            int escapeChar = ESCAPE_CHARS[next];
-            if (escapeChar > -1) {
-                writer.write((char) escapeChar);
-                return escapeIndex + 2;
-            } else {
-                // \\u
-                char c = hex4ToChar(buf, escapeIndex + 2);
-                writer.write(c);
-                return escapeIndex + 6;
-            }
-        } else {
-            writer.write(next);
+    protected final static int escapeNextChars(char[] buf, char next, int escapeIndex, JSONCharArrayWriter writer, JSONParseContext parseContext) {
+        int escapeChar = next < ESCAPE_CHARS.length ? ESCAPE_CHARS[next] : -2;
+        if (escapeChar > -1) {
+            writer.write((char) escapeChar);
             return escapeIndex + 2;
         }
+        if (escapeChar == -1) {
+            // \\u
+            char c = hex4ToChar(buf, escapeIndex + 2);
+            writer.write(c);
+            return escapeIndex + 6;
+        }
+        if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + escapeIndex + ", invalid escape sequence, use ReadOption.CompatibleMode to permit");
+        writer.write(next);
+        return escapeIndex + 2;
     }
 
     /**
@@ -867,7 +869,7 @@ public final class JSONGeneral {
      * @param writer
      * @return 返回转义内容处理完成后的下一个未知字符位置
      */
-    final static int escapeNextBytes(byte[] bytes, byte next, int escapeIndex, JSONCharArrayWriter writer) {
+    final static int escapeNextBytes(byte[] bytes, byte next, int escapeIndex, JSONCharArrayWriter writer, JSONParseContext parseContext) {
         if (next == 'u') {
             try {
                 long c64 = hex4ToLong(bytes, escapeIndex + 2);
@@ -881,7 +883,12 @@ public final class JSONGeneral {
             String errorContextTextAt = createErrorContextText(bytes, escapeIndex + 1);
             throw new JSONException("Syntax error, from pos " + (escapeIndex + 1) + ", context text by '" + errorContextTextAt + "', hex unicode parse error");
         } else {
-            writer.write((char) ESCAPE_CHARS[next & 0xFF]);
+            int escapeChar = ESCAPE_CHARS[next & 0xFF];
+            if (escapeChar < 0) {
+                if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + escapeIndex + ", invalid escape sequence, use ReadOption.CompatibleMode to permit");
+                escapeChar = next & 0xFF;
+            }
+            writer.write((char) escapeChar);
             return escapeIndex + 2;
         }
     }

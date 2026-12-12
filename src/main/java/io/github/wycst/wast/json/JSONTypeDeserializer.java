@@ -412,7 +412,7 @@ public abstract class JSONTypeDeserializer {
                         }
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
                             writer.count = count;
-                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer);
+                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
                             count = writer.count;
                         } else {
                             do {
@@ -492,7 +492,7 @@ public abstract class JSONTypeDeserializer {
                         if (i > beginIndex) {
                             writer.write(buf, beginIndex, i - beginIndex);
                         }
-                        i = beginIndex = JSONGeneral.escapeNextChars(buf, buf[i + 1], i, writer);
+                        i = beginIndex = JSONGeneral.escapeNextChars(buf, buf[i + 1], i, writer, parseContext);
                     }
                 }
             }
@@ -527,7 +527,7 @@ public abstract class JSONTypeDeserializer {
                         if (i > beginIndex) {
                             writer.write(buf, beginIndex, i - beginIndex);
                         }
-                        i = beginIndex = JSONGeneral.escapeNextChars(buf, buf[i + 1], i, writer);
+                        i = beginIndex = JSONGeneral.escapeNextChars(buf, buf[i + 1], i, writer, parseContext);
                     }
                 }
             }
@@ -704,7 +704,7 @@ public abstract class JSONTypeDeserializer {
                         writer.ensureCapacity(buf.length);
                         charSource.writeString(writer, parseContext.input, buf, beginIndex, i - beginIndex);
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
-                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer);
+                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
                         } else {
                             i = beginIndex = JSONGeneral.decodeUTF8Bytes(buf, i, b, writer);
                         }
@@ -735,7 +735,7 @@ public abstract class JSONTypeDeserializer {
                             charSource.writeString(writer, parseContext.input, buf, beginIndex, i - beginIndex);
                         }
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
-                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer);
+                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
                         } else {
                             i = beginIndex = JSONGeneral.decodeUTF8Bytes(buf, i, b, writer);
                         }
@@ -776,7 +776,7 @@ public abstract class JSONTypeDeserializer {
                             charSource.writeString(writer, parseContext.input, buf, beginIndex, i - beginIndex);
                         }
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
-                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer);
+                            i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
                         } else {
                             do {
                                 // b < 0
@@ -849,7 +849,7 @@ public abstract class JSONTypeDeserializer {
                     if (escapeIndex > beginIndex) {
                         writer.write(buf, beginIndex, escapeIndex - beginIndex);
                     }
-                    beginIndex = JSONGeneral.escapeNextChars(buf, buf[escapeIndex + 1], escapeIndex, writer);
+                    beginIndex = JSONGeneral.escapeNextChars(buf, buf[escapeIndex + 1], escapeIndex, writer, parseContext);
                     if (beginIndex > endIndex) {
                         endIndex = source.indexOf(endChar, endIndex + 1);
                     }
@@ -875,7 +875,7 @@ public abstract class JSONTypeDeserializer {
                     if (escapeIndex > beginIndex) {
                         charSource.writeString(writer, source, buf, beginIndex, escapeIndex - beginIndex);
                     }
-                    beginIndex = JSONGeneral.escapeNextBytes(buf, buf[escapeIndex + 1], escapeIndex, writer);
+                    beginIndex = JSONGeneral.escapeNextBytes(buf, buf[escapeIndex + 1], escapeIndex, writer, parseContext);
                     if (beginIndex > endIndex) {
                         endIndex = source.indexOf(endByte, endIndex + 1);
                     }
@@ -1092,11 +1092,20 @@ public abstract class JSONTypeDeserializer {
                 }
                 default: {
                     switch (beginChar) {
-                        case '0':
                         case '+': {
+                            if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: JSON numbers must not start with '+', use ReadOption.CompatibleMode to permit");
+                            return deserializeNumber(0, false, -leadingZeros(buf, fromIndex), buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
+                        }
+                        case '0': {
+                            if (!parseContext.optionConfig.compatibleMode && NumberUtils.isDigit(buf[fromIndex + 1])) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: JSON numbers must not have leading zeros, use ReadOption.CompatibleMode to permit");
                             return deserializeNumber(0, false, -leadingZeros(buf, fromIndex), buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
                         }
                         case '-': {
+                            if (!parseContext.optionConfig.compatibleMode) {
+                                char next = buf[fromIndex + 1];
+                                if (!NumberUtils.isDigit(next)) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: digits required after '-', use ReadOption.CompatibleMode to permit");
+                                if (next == '0' && NumberUtils.isDigit(buf[fromIndex + 2])) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: JSON numbers must not have leading zeros, use ReadOption.CompatibleMode to permit");
+                            }
                             return deserializeNumber(0, true, -leadingZeros(buf, fromIndex), buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
                         }
                         default: {
@@ -1120,11 +1129,20 @@ public abstract class JSONTypeDeserializer {
                 case 56:
                 case 57:
                     return deserializeNumber(beginByte & 0xF, false, 1, buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
-                case '0':
                 case '+': {
+                    if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: JSON numbers must not start with '+', use ReadOption.CompatibleMode to permit");
+                    return deserializeNumber(0, false, -leadingZeros(buf, fromIndex), buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
+                }
+                case '0': {
+                    if (!parseContext.optionConfig.compatibleMode && NumberUtils.isDigit(buf[fromIndex + 1])) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: JSON numbers must not have leading zeros, use ReadOption.CompatibleMode to permit");
                     return deserializeNumber(0, false, -leadingZeros(buf, fromIndex), buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
                 }
                 case '-': {
+                    if (!parseContext.optionConfig.compatibleMode) {
+                        byte next = buf[fromIndex + 1];
+                        if (!NumberUtils.isDigit(next)) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: digits required after '-', use ReadOption.CompatibleMode to permit");
+                        if (next == '0' && NumberUtils.isDigit(buf[fromIndex + 2])) throw new JSONException("Syntax error, at pos " + fromIndex + ", invalid number: JSON numbers must not have leading zeros, use ReadOption.CompatibleMode to permit");
+                    }
                     return deserializeNumber(0, true, -leadingZeros(buf, fromIndex), buf, fromIndex, fromIndex + 1, parameterizedType, endToken, parseContext);
                 }
                 default: {
@@ -1158,6 +1176,7 @@ public abstract class JSONTypeDeserializer {
                         ++decimalCount;
                         ++cnt;
                     }
+                    if (decimalCount == 0 && !parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + i + ", invalid number: digits required after '.', use ReadOption.CompatibleMode to permit");
                 }
                 if (ch <= ' ') {
                     while ((ch = buf[++i]) <= ' ') ;
@@ -1177,7 +1196,7 @@ public abstract class JSONTypeDeserializer {
                         while (NumberUtils.isDigit(ch = buf[++i])) {
                             e10 = (e10 << 3) + (e10 << 1) + (ch & 0xf);
                         }
-                    }
+                    } else if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + i + ", invalid number: digits required after exponent, use ReadOption.CompatibleMode to permit");
                     if (ch <= ' ') {
                         while ((ch = buf[++i]) <= ' ') ;
                     }
@@ -1374,6 +1393,7 @@ public abstract class JSONTypeDeserializer {
                             ++decimalCount;
                         }
                     }
+                    if (decimalCount == 0 && !parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + i + ", invalid number: digits required after '.', use ReadOption.CompatibleMode to permit");
                 }
                 if (b <= ' ') {
                     // while ((b = buf[++i]) <= ' ') ;
@@ -1394,7 +1414,7 @@ public abstract class JSONTypeDeserializer {
                         while (NumberUtils.isDigit(b = buf[++i])) {
                             e10 = (e10 << 3) + (e10 << 1) + (b & 0xF);
                         }
-                    }
+                    } else if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + i + ", invalid number: digits required after exponent, use ReadOption.CompatibleMode to permit");
                     if (b <= ' ') {
                         while ((b = buf[++i]) <= ' ') ;
                     }
@@ -4809,7 +4829,10 @@ public abstract class JSONTypeDeserializer {
                             empty = false;
                             mapKey = JSONGeneral.parseKeyOfMap(buf, fieldKeyFrom, i, true);
                         } else {
-                            // check if null ?
+                            if (!parseContext.optionConfig.compatibleMode) {
+                                String errorContextTextAt = JSONGeneral.createErrorContextText(buf, i);
+                                throw new JSONException("Syntax error, at pos " + i + ", context text by '" + errorContextTextAt + "', unexpected '" + ch + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
+                            }
                             int j = i;
                             boolean isNullKey = false;
                             mapKey = null;
@@ -4819,7 +4842,7 @@ public abstract class JSONTypeDeserializer {
                             }
                             if (!isNullKey) {
                                 String errorContextTextAt = JSONGeneral.createErrorContextText(buf, j);
-                                throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + ch + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames ");
+                                throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + ch + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
                             }
                         }
                     }
@@ -4926,7 +4949,10 @@ public abstract class JSONTypeDeserializer {
                             empty = false;
                             mapKey = JSONGeneral.parseKeyOfMap(buf, fieldKeyFrom, i, true);
                         } else {
-                            // check if null ?
+                            if (!parseContext.optionConfig.compatibleMode) {
+                                String errorContextTextAt = JSONGeneral.createErrorContextText(buf, i);
+                                throw new JSONException("Syntax error, at pos " + i + ", context text by '" + errorContextTextAt + "', unexpected '" + (char) b + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
+                            }
                             int j = i;
                             boolean isNullKey = false;
                             mapKey = null;
@@ -4936,7 +4962,7 @@ public abstract class JSONTypeDeserializer {
                             }
                             if (!isNullKey) {
                                 String errorContextTextAt = JSONGeneral.createErrorContextText(buf, j);
-                                throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + (char) b + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames ");
+                                throw new JSONException("Syntax error, at pos " + j + ", context text by '" + errorContextTextAt + "', unexpected '" + (char) b + "', expected '\"' or use option ReadOption.AllowUnquotedFieldNames");
                             }
                         }
                     }
@@ -5683,7 +5709,7 @@ public abstract class JSONTypeDeserializer {
                 if (i > beginIndex) {
                     writer.writeBytes(bytes, beginIndex, i - beginIndex);
                 }
-                i = beginIndex = JSONGeneral.escapeNextBytes(bytes, bytes[i + 1], i, writer);
+                i = beginIndex = JSONGeneral.escapeNextBytes(bytes, bytes[i + 1], i, writer, parseContext);
             } else {
                 parseContext.endIndex = i;
                 len = i - beginIndex;
@@ -5743,7 +5769,7 @@ public abstract class JSONTypeDeserializer {
                     if (i > beginIndex) {
                         writer.writeBytes(bytes, beginIndex, i - beginIndex);
                     }
-                    i = beginIndex = JSONGeneral.escapeNextBytes(bytes, bytes[i + 1], i, writer);
+                    i = beginIndex = JSONGeneral.escapeNextBytes(bytes, bytes[i + 1], i, writer, parseContext);
                 } else {
                     parseContext.endIndex = i;
                     len = i - beginIndex;
