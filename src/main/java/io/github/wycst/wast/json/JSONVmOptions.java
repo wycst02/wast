@@ -13,12 +13,18 @@ public final class JSONVmOptions {
     public static final String VM_OPTION_INCUBATOR_VECTOR_DISABLED_KEY = "wast.json.incubator.vector.disabled";
     // 内存对齐
     public static final String VM_OPTION_REQUIRED_MEMORY_ALIGNMENT_KEY = "wast.json.required-memory-alignment";
+    // 数字字面量最大位数（BigInteger/BigDecimal 构造上限），默认 1024
+    public static final String VM_OPTION_MAX_NUMBER_DIGITS_KEY = "wast.json.max-number-digits";
+    // JSON 解析最大嵌套深度，默认 1024
+    public static final String VM_OPTION_MAX_NEST_DEPTH_KEY = "wast.json.max-nest-depth";
 
     // disabled intrinsic-candidate
     static boolean intrinsicCandidateDisabled;
     // disabled incubator.vector api
     static boolean incubatorVectorDisabled;
     static boolean requiredMemoryAlignment;
+    public static final int MAX_NUMBER_DIGITS = Math.max(64, Integer.getInteger(VM_OPTION_MAX_NUMBER_DIGITS_KEY, 1024));
+    public static final int MAX_NEST_DEPTH = Math.max(64, Integer.getInteger(VM_OPTION_MAX_NEST_DEPTH_KEY, 1024));
 
     /**
      * force disabled <br> -> -Dwast.json.intrinsic-candidate.disabled=true

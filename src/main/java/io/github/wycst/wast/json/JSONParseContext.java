@@ -41,7 +41,7 @@ public class JSONParseContext {
     public int endIndex;
     int depth;
 
-    public final static int MAX_NEST_DEPTH = 1024;
+    public final static int MAX_NEST_DEPTH = JSONVmOptions.MAX_NEST_DEPTH;
 
     JSONCharArrayWriter writer;
 

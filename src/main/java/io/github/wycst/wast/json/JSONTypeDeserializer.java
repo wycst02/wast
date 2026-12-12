@@ -1133,6 +1133,12 @@ public abstract class JSONTypeDeserializer {
             }
         }
 
+        static void checkNumberDigits(int cnt) {
+            if (cnt > JSONVmOptions.MAX_NUMBER_DIGITS) {
+                throw new JSONException("Number too long: " + cnt + " digits, limit is " + JSONVmOptions.MAX_NUMBER_DIGITS);
+            }
+        }
+
         final static Number parseNumber(char[] buf, int fromIndex, int offset, long value, int cnt, boolean negative, int endToken, int returnType, JSONParseContext parseContext) {
             int decimalCount = 0, initCnt = cnt, e10 = 0, mode = 0, suffix = 0, i = offset;
             boolean expNegative = false;
@@ -1260,6 +1266,7 @@ public abstract class JSONTypeDeserializer {
                 switch (returnType) {
                     case TYPE_BIGDECIMAL: {
                         if (cnt > 18 && (cnt > 19 || value < 0)) {
+                            checkNumberDigits(cnt);
                             // BigDecimal by String input
                             while (buf[endIndex] <= ' ') {
                                 --endIndex;
@@ -1271,6 +1278,7 @@ public abstract class JSONTypeDeserializer {
                     }
                     case TYPE_BIGINTEGER: {
                         if (cnt > 18 && (cnt > 19 || value < 0)) {
+                            checkNumberDigits(cnt);
                             // BigInteger by String input
                             while (buf[endIndex] <= ' ') {
                                 --endIndex;
@@ -1287,6 +1295,7 @@ public abstract class JSONTypeDeserializer {
             if (mode == 0) {
                 if (cnt > 18 && (cnt > 19 || value < 0)) {
                     // BigInteger
+                    checkNumberDigits(cnt);
                     while (buf[endIndex] <= ' ') {
                         --endIndex;
                     }
@@ -1308,6 +1317,7 @@ public abstract class JSONTypeDeserializer {
                 return value;
             } else {
                 if (cnt > 18 && (cnt > 19 || value < 0)) {
+                    checkNumberDigits(cnt);
                     while (buf[endIndex] <= ' ') {
                         --endIndex;
                     }
@@ -1472,6 +1482,7 @@ public abstract class JSONTypeDeserializer {
                 switch (returnType) {
                     case TYPE_BIGDECIMAL: {
                         if (cnt > 18 && (cnt > 19 || value < 0)) {
+                            checkNumberDigits(cnt);
                             // BigDecimal by String input
                             while (buf[endIndex] <= ' ') {
                                 --endIndex;
@@ -1483,6 +1494,7 @@ public abstract class JSONTypeDeserializer {
                     }
                     case TYPE_BIGINTEGER: {
                         if (cnt > 18 && (cnt > 19 || value < 0)) {
+                            checkNumberDigits(cnt);
                             // BigInteger by String input
                             while (buf[endIndex] <= ' ') {
                                 --endIndex;
@@ -1499,6 +1511,7 @@ public abstract class JSONTypeDeserializer {
             if (mode == 0) {
                 if (cnt > 18 && (cnt > 19 || value < 0)) {
                     // BigInteger
+                    checkNumberDigits(cnt);
                     while (buf[endIndex] <= ' ') {
                         --endIndex;
                     }
@@ -1520,6 +1533,7 @@ public abstract class JSONTypeDeserializer {
                 return value;
             } else {
                 if (cnt > 18 && (cnt > 19 || value < 0)) {
+                    checkNumberDigits(cnt);
                     while (buf[endIndex] <= ' ') {
                         --endIndex;
                     }
@@ -1875,6 +1889,7 @@ public abstract class JSONTypeDeserializer {
                 int endIndex = i - 1;
                 parseContext.endIndex = endIndex;
                 if (cnt > 18 && (cnt > 19 || value < 0)) {
+                    checkNumberDigits(cnt);
                     // if overflow uses string construction method
                     while (buf[endIndex] <= ' ') {
                         --endIndex;
