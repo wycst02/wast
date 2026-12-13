@@ -795,6 +795,12 @@ public abstract class JSONTypeDeserializer {
                         }
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
                             i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
+                        } else if (b > -1) {
+                            // scanner stopped on a raw control byte: strict rejects it, otherwise keep it in the value and scan from next byte
+                            if (parseContext.optionConfig.strictMode) {
+                                throw new JSONException("Syntax error, at pos " + i + ", unexpected unescaped control character in string");
+                            }
+                            beginIndex = i++;
                         } else {
                             do {
                                 // b < 0

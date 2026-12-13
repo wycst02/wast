@@ -83,8 +83,9 @@ public final class EnvUtils {
         if (JDK_VERSION >= 17f) {
             try {
                 List<String> inputArguments = ManagementFactory.getRuntimeMXBean().getInputArguments();
-                supportedVector = inputArguments.contains("--add-modules=jdk.incubator.vector");
-            } catch (Throwable throwable) {
+                supportedVector = inputArguments.contains("--add-modules=jdk.incubator.vector")
+                        || (inputArguments.contains("--add-modules") && inputArguments.contains("jdk.incubator.vector"));
+            } catch (Throwable ignored) {
             }
         }
         SUPPORTED_VECTOR = supportedVector;
