@@ -1395,7 +1395,7 @@ public abstract class JSONTypeDeserializer {
                     }
                     if (decimalCount == 0 && !parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + i + ", invalid number: digits required after '.', use ReadOption.CompatibleMode to permit");
                 }
-                if (b <= ' ') {
+                if (JSONGeneral.isWhiteSpace(b)) {
                     // while ((b = buf[++i]) <= ' ') ;
                     b = buf[i = JSONGeneral.skipWhiteSpaces(buf, i + 1)];
                 }
@@ -1415,8 +1415,8 @@ public abstract class JSONTypeDeserializer {
                             e10 = (e10 << 3) + (e10 << 1) + (b & 0xF);
                         }
                     } else if (!parseContext.optionConfig.compatibleMode) throw new JSONException("Syntax error, at pos " + i + ", invalid number: digits required after exponent, use ReadOption.CompatibleMode to permit");
-                    if (b <= ' ') {
-                        while ((b = buf[++i]) <= ' ') ;
+                    if (JSONGeneral.isWhiteSpace(b)) {
+                        while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                     }
                     if (b == ',' || b == endToken) {
                         break label_num;
@@ -1426,7 +1426,7 @@ public abstract class JSONTypeDeserializer {
                     case 'l':
                     case 'L': {
                         suffix = 1;
-                        while ((b = buf[++i]) <= ' ') ;
+                        while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                         if (b == ',' || b == endToken) {
                             break label_num;
                         }
@@ -1436,7 +1436,7 @@ public abstract class JSONTypeDeserializer {
                     case 'f':
                     case 'F': {
                         suffix = 2;
-                        while ((b = buf[++i]) <= ' ') ;
+                        while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                         if (b == ',' || b == endToken) {
                             break label_num;
                         }
@@ -1446,7 +1446,7 @@ public abstract class JSONTypeDeserializer {
                     case 'd':
                     case 'D': {
                         suffix = 3;
-                        while ((b = buf[++i]) <= ' ') ;
+                        while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                         if (b == ',' || b == endToken) {
                             break label_num;
                         }
@@ -1859,7 +1859,7 @@ public abstract class JSONTypeDeserializer {
                         cnt += digitNum;
                         decimalCount += digitNum;
                     }
-                    if (b <= ' ') {
+                    if (JSONGeneral.isWhiteSpace(b)) {
                         b = buf[i = JSONGeneral.skipWhiteSpaces(buf, i + 1)];
                     }
                     if (b == ',' || b == endToken) {
@@ -1876,8 +1876,8 @@ public abstract class JSONTypeDeserializer {
                                 e10 = (e10 << 3) + (e10 << 1) + (b & 0xF);
                             }
                         }
-                        if (b <= ' ') {
-                            while ((b = buf[++i]) <= ' ') ;
+                        if (JSONGeneral.isWhiteSpace(b)) {
+                            while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                         }
                         if (b == ',' || b == endToken) {
                             break;
@@ -1890,7 +1890,7 @@ public abstract class JSONTypeDeserializer {
                         case 'F':
                         case 'd':
                         case 'D': {
-                            while ((b = buf[++i]) <= ' ') ;
+                            while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                             if (b == ',' || b == endToken) {
                                 break;
                             }
@@ -2016,7 +2016,7 @@ public abstract class JSONTypeDeserializer {
                     if (b == '.') {
                         while (NumberUtils.isDigit((b = buf[++i]))) ;
                     }
-                    if (b <= ' ') {
+                    if (JSONGeneral.isWhiteSpace(b)) {
                         b = buf[i = JSONGeneral.skipWhiteSpaces(buf, i + 1)];
                     }
                     if (b == ',' || b == endToken) {
@@ -2030,8 +2030,8 @@ public abstract class JSONTypeDeserializer {
                         if (NumberUtils.isDigit(b)) {
                             while (NumberUtils.isDigit(b = buf[++i])) ;
                         }
-                        if (b <= ' ') {
-                            while ((b = buf[++i]) <= ' ') ;
+                        if (JSONGeneral.isWhiteSpace(b)) {
+                            while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                         }
                         if (b == ',' || b == endToken) {
                             break;
@@ -2044,7 +2044,7 @@ public abstract class JSONTypeDeserializer {
                         case 'F':
                         case 'd':
                         case 'D': {
-                            while ((b = buf[++i]) <= ' ') ;
+                            while (JSONGeneral.isWhiteSpace(b = buf[++i])) ;
                             if (b == ',' || b == endToken) {
                                 break;
                             }
@@ -5788,7 +5788,7 @@ public abstract class JSONTypeDeserializer {
     }
 
     final static int skipWhiteSpacesOrComment(byte[] buf, int offset, final boolean allowComment, JSONParseContext parseContext) {
-        if (buf[++offset] <= ' ') {
+        if (JSONGeneral.isWhiteSpace(buf[++offset])) {
             offset = JSONGeneral.skipWhiteSpaces(buf, offset + 1);
         }
         if (allowComment) {
@@ -5801,7 +5801,7 @@ public abstract class JSONTypeDeserializer {
 
     final static int skipWhiteSpacesOrComment(byte[] buf, int offset, int expected, final boolean allowComment, JSONParseContext parseContext) {
         int c;
-        if ((c = buf[++offset]) <= ' ') {
+        if (JSONGeneral.isWhiteSpace(c = buf[++offset])) {
             offset = JSONGeneral.skipWhiteSpaces(buf, offset + 1);
         }
         if (allowComment) {
@@ -5813,7 +5813,7 @@ public abstract class JSONTypeDeserializer {
             JSONGeneral.throwUnexpectedException(buf, offset, c, (char) expected);
             return 0;
         }
-        if (buf[++offset] <= ' ') {
+        if (JSONGeneral.isWhiteSpace(buf[++offset])) {
             offset = JSONGeneral.skipWhiteSpaces(buf, offset + 1);
         }
         if (allowComment) {

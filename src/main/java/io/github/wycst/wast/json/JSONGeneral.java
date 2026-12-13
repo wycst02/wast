@@ -1409,8 +1409,29 @@ public final class JSONGeneral {
         }
     }
 
+    // JSON whitespace table, only space, \t, \n, \r are whitespace characters
+    final static byte[] SPACE = new byte[256];
+
+    static {
+        SPACE[' '] = 1;
+        SPACE['\t'] = 1;
+        SPACE['\n'] = 1;
+        SPACE['\r'] = 1;
+    }
+
     /**
-     * Starting from offset, search for the first visible byte (>32).
+     * Strict JSON whitespace check, negative bytes (0x80-0xFF) and other control characters are not whitespace.
+     * Byte domain only: the x & 0xff index must not be used for char values above 0xFF.
+     *
+     * @param x byte value
+     * @return
+     */
+    final static boolean isWhiteSpace(int x) {
+        return SPACE[x & 0xff] != 0;
+    }
+
+    /**
+     * Starting from offset, search for the first byte that is not JSON whitespace.
      *
      * @param buf
      * @param offset
@@ -1418,12 +1439,12 @@ public final class JSONGeneral {
      */
     protected final static int skipWhiteSpaces(byte[] buf, int offset) {
         // Flattening judgment instead of circular unfolding
-        if (buf[offset] <= ' '
-                && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' '
-                && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' '
-                && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' ' && buf[++offset] <= ' '
+        if (isWhiteSpace(buf[offset])
+                && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset])
+                && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset])
+                && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset]) && isWhiteSpace(buf[++offset])
         ) {
-            while (buf[++offset] <= ' ') ;
+            while (isWhiteSpace(buf[++offset])) ;
         }
         return offset;
     }

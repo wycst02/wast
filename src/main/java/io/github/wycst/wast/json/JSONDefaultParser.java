@@ -437,10 +437,10 @@ final class JSONDefaultParser {
     Object parseInternal(CharSource source, byte[] bytes, int fromIndex, int toIndex, Object defaultValue, JSONParseContext parseContext) {
         byte beginByte;
         try {
-            while ((beginByte = bytes[fromIndex]) <= ' ') {
+            while (JSONGeneral.isWhiteSpace(beginByte = bytes[fromIndex])) {
                 ++fromIndex;
             }
-            while (bytes[toIndex - 1] <= ' ') {
+            while (JSONGeneral.isWhiteSpace(bytes[toIndex - 1])) {
                 --toIndex;
             }
         } catch (IndexOutOfBoundsException e) {
@@ -623,7 +623,7 @@ final class JSONDefaultParser {
         boolean empty = true, allowomment = parseContext.optionConfig.allowComment, disableCacheMapKey = parseContext.optionConfig.disableCacheMapKey;
         int i = fromIndex;
         for (; ; ) {
-            if ((b = bytes[++i]) <= ' ') {
+            if (JSONGeneral.isWhiteSpace(b = bytes[++i])) {
                 b = bytes[i = JSONGeneral.skipWhiteSpaces(bytes, i + 1)];
             }
             if (allowomment) {
@@ -679,7 +679,7 @@ final class JSONDefaultParser {
                     }
                 }
             }
-            if ((b = bytes[i]) <= ' ') {
+            if (JSONGeneral.isWhiteSpace(b = bytes[i])) {
                 b = bytes[i = JSONGeneral.skipWhiteSpaces(bytes, i + 1)];
             }
             if (allowomment) {
@@ -688,7 +688,7 @@ final class JSONDefaultParser {
                 }
             }
             if (b == ':') {
-                if ((b = bytes[++i]) <= ' ') {
+                if (JSONGeneral.isWhiteSpace(b = bytes[++i])) {
                     b = bytes[i = JSONGeneral.skipWhiteSpaces(bytes, i + 1)];
                 }
                 if (parseContext.optionConfig.allowComment) {
@@ -699,7 +699,7 @@ final class JSONDefaultParser {
                 Object value = readValue(source, bytes, i, b, JSONGeneral.END_OBJECT, parseContext);
                 i = parseContext.endIndex;
                 instance.put(key, value);
-                if ((b = bytes[++i]) <= ' ') {
+                if (JSONGeneral.isWhiteSpace(b = bytes[++i])) {
                     b = bytes[i = JSONGeneral.skipWhiteSpaces(bytes, i + 1)];
                 }
                 if (allowomment) {
