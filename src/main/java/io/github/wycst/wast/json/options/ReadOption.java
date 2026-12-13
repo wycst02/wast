@@ -77,7 +77,10 @@ public enum ReadOption {
     DisableCacheMapKey,
 
     /**
-     * Strict mode(only for pojo field match)
+     * Strict mode: the opposite umbrella of CompatibleMode.
+     * <p> Forces off every lenient option (AllowSingleQuotes, AllowLastEndComma, AllowComment,
+     * AllowUnquotedFieldNames, UnMatchedEmptyAsNull, UnknownEnumAsNull, CompatibleMode),
+     * keeps pojo field exact match, and rejects raw control characters (0x00-0x1F) inside strings.
      */
     StrictMode,
 

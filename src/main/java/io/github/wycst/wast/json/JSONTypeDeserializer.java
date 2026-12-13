@@ -414,6 +414,12 @@ public abstract class JSONTypeDeserializer {
                             writer.count = count;
                             i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
                             count = writer.count;
+                        } else if (b > -1) {
+                            // scanner stopped on a raw control byte: strict rejects it, otherwise keep it in the value and scan from next byte
+                            if (parseContext.optionConfig.strictMode) {
+                                throw new JSONException("Syntax error, at pos " + i + ", unexpected unescaped control character in string");
+                            }
+                            beginIndex = i++;
                         } else {
                             do {
                                 // b < 0
@@ -545,7 +551,7 @@ public abstract class JSONTypeDeserializer {
                     {
                         final int offset = /*JSONUnsafe.BYTE_ARRAY_OFFSET + */i;
                         long v1 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset);
-                        result = (((v1 ^ quoteMask) - 0x0101010101010101L) | ((v1 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v1 ^ quoteMask) - 0x0101010101010101L) | ((v1 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v1 - 0x2020202020202020L)) & 0x8080808080808080L;
                         int rem;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
@@ -558,7 +564,7 @@ public abstract class JSONTypeDeserializer {
                             }
                         }
                         long v2 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 8);
-                        result = (((v2 ^ quoteMask) - 0x0101010101010101L) | ((v2 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v2 ^ quoteMask) - 0x0101010101010101L) | ((v2 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v2 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 8;
@@ -575,7 +581,7 @@ public abstract class JSONTypeDeserializer {
                             break label_str;
                         }
                         long v3 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 16);
-                        result = (((v3 ^ quoteMask) - 0x0101010101010101L) | ((v3 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v3 ^ quoteMask) - 0x0101010101010101L) | ((v3 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v3 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 16;
@@ -593,7 +599,7 @@ public abstract class JSONTypeDeserializer {
                             break label_str;
                         }
                         long v4 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 24);
-                        result = (((v4 ^ quoteMask) - 0x0101010101010101L) | ((v4 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v4 ^ quoteMask) - 0x0101010101010101L) | ((v4 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v4 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 24;
@@ -612,7 +618,7 @@ public abstract class JSONTypeDeserializer {
                             break label_str;
                         }
                         long v5 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 32);
-                        result = (((v5 ^ quoteMask) - 0x0101010101010101L) | ((v5 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v5 ^ quoteMask) - 0x0101010101010101L) | ((v5 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v5 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 32;
@@ -632,7 +638,7 @@ public abstract class JSONTypeDeserializer {
                             break label_str;
                         }
                         long v6 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 40);
-                        result = (((v6 ^ quoteMask) - 0x0101010101010101L) | ((v6 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v6 ^ quoteMask) - 0x0101010101010101L) | ((v6 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v6 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 40;
@@ -653,7 +659,7 @@ public abstract class JSONTypeDeserializer {
                             break label_str;
                         }
                         long v7 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 48);
-                        result = (((v7 ^ quoteMask) - 0x0101010101010101L) | ((v7 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v7 ^ quoteMask) - 0x0101010101010101L) | ((v7 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v7 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 48;
@@ -675,7 +681,7 @@ public abstract class JSONTypeDeserializer {
                             break label_str;
                         }
                         long v8 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 56);
-                        result = (((v8 ^ quoteMask) - 0x0101010101010101L) | ((v8 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+                        result = (((v8 ^ quoteMask) - 0x0101010101010101L) | ((v8 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v8 - 0x2020202020202020L)) & 0x8080808080808080L;
                         if (result != 0) {
                             rem = JSONUtil.offsetTokenBytes(result);
                             int len = rem + 56;
@@ -705,6 +711,12 @@ public abstract class JSONTypeDeserializer {
                         charSource.writeString(writer, parseContext.input, buf, beginIndex, i - beginIndex);
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
                             i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
+                        } else if (b > -1) {
+                            // scanner stopped on a raw control byte: strict rejects it, otherwise keep it in the value and scan from next byte
+                            if (parseContext.optionConfig.strictMode) {
+                                throw new JSONException("Syntax error, at pos " + i + ", unexpected unescaped control character in string");
+                            }
+                            beginIndex = i++;
                         } else {
                             i = beginIndex = JSONGeneral.decodeUTF8Bytes(buf, i, b, writer);
                         }
@@ -736,6 +748,12 @@ public abstract class JSONTypeDeserializer {
                         }
                         if (b == JSONGeneral.ESCAPE_BACKSLASH) {
                             i = beginIndex = JSONGeneral.escapeNextBytes(buf, buf[i + 1], i, writer, parseContext);
+                        } else if (b > -1) {
+                            // scanner stopped on a raw control byte: strict rejects it, otherwise keep it in the value and scan from next byte
+                            if (parseContext.optionConfig.strictMode) {
+                                throw new JSONException("Syntax error, at pos " + i + ", unexpected unescaped control character in string");
+                            }
+                            beginIndex = i++;
                         } else {
                             i = beginIndex = JSONGeneral.decodeUTF8Bytes(buf, i, b, writer);
                         }
@@ -866,6 +884,9 @@ public abstract class JSONTypeDeserializer {
                 // int endIndex = JSON_UTIL.indexOf(source, buf, beginIndex, endByte);
                 int endIndex = source.indexOf(endByte, beginIndex);
                 if (!parseContext.checkEscapeBackslashJDK16(source, beginIndex, endIndex)) {
+                    if (parseContext.optionConfig.strictMode) {
+                        JSONGeneral.JSON_UTIL.checkUnescapedControlBytes(buf, beginIndex, endIndex);
+                    }
                     parseContext.endIndex = endIndex;
                     return charSource.substring(source, buf, beginIndex, endIndex);
                 }
@@ -880,7 +901,10 @@ public abstract class JSONTypeDeserializer {
                         endIndex = source.indexOf(endByte, endIndex + 1);
                     }
                 } while (parseContext.checkEscapeBackslashJDK16(source, beginIndex, endIndex));
-
+                // endIndex is final here, the whole raw range is covered
+                if (parseContext.optionConfig.strictMode) {
+                    JSONGeneral.JSON_UTIL.checkUnescapedControlBytes(buf, fromIndex + 1, endIndex);
+                }
                 parseContext.endIndex = endIndex;
                 charSource.writeString(writer, parseContext.input, buf, beginIndex, endIndex - beginIndex);
                 return writer.toString();

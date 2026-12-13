@@ -1,6 +1,7 @@
 package io.github.wycst.wast.json;
 
 import io.github.wycst.wast.common.utils.EnvUtils;
+import io.github.wycst.wast.json.exceptions.JSONException;
 
 /**
  * quickly find APIs using mask
@@ -104,12 +105,12 @@ public class JSONUtil {
 
     final static long getQuoteOrBackslashOrUTF8Mask(byte[] buf, int offset, long quoteMask) {
         long v64 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset); // 92 5cc
-        return (((v64 ^ quoteMask) - 0x0101010101010101L) | ((v64 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+        return (((v64 ^ quoteMask) - 0x0101010101010101L) | ((v64 ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v64 - 0x2020202020202020L)) & 0x8080808080808080L;
     }
 
-    // check: quote or \\(0x5C) or UTF8 begin
+    // check: quote or \\(0x5C) or UTF8 begin or control byte(0x00-0x1F)
     final static long getQuoteOrBackslashOrUTF8Mask(long value, long quoteMask) {
-        return (((value ^ quoteMask) - 0x0101010101010101L) | ((value ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+        return (((value ^ quoteMask) - 0x0101010101010101L) | ((value ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (value - 0x2020202020202020L)) & 0x8080808080808080L;
     }
 
     /**
@@ -124,22 +125,22 @@ public class JSONUtil {
     final static int indexOfQuoteOrBackslashOrUTF8Vector256(byte[] buf, int offset, long quoteMask) {
         /*JSONUnsafe.BYTE_ARRAY_OFFSET +*/
         long v = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset);
-        long result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+        long result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v - 0x2020202020202020L)) & 0x8080808080808080L;
         if (result != 0) {
             return offsetTokenBytes(result);
         }
         v = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 8);
-        result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+        result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v - 0x2020202020202020L)) & 0x8080808080808080L;
         if (result != 0) {
             return 8 + offsetTokenBytes(result);
         }
         v = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 16);
-        result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+        result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v - 0x2020202020202020L)) & 0x8080808080808080L;
         if (result != 0) {
             return 16 + offsetTokenBytes(result);
         }
         v = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, offset + 24);
-        result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L)) & 0x8080808080808080L;
+        result = (((v ^ quoteMask) - 0x0101010101010101L) | ((v ^ 0x5C5C5C5C5C5C5C5CL) - 0x0101010101010101L) | (v - 0x2020202020202020L)) & 0x8080808080808080L;
         if (result != 0) {
             return 24 + offsetTokenBytes(result);
         }
@@ -189,10 +190,78 @@ public class JSONUtil {
             return offset + offsetTokenBytes(result);
         }
         byte c;
-        while ((c = buf[offset]) != quote && c != '\\' && c >= 0) {
+        while ((c = buf[offset]) != quote && c != '\\' && c > 0x1F) {
             ++offset;
         }
         return offset;
+    }
+
+    /**
+     * Find the first raw control byte (0x00-0x1F) in [offset, offset + len), negative bytes (UTF-8) are not control;
+     * SWAR: bit7 of (b - 0x20) is set iff b < 0x20 (borrow) or b >= 0xA0 (overflow), ~b kills the overflow band;
+     * borrow chains can only start at a real control byte, so the lowest set bit is always the first control byte.
+     *
+     * @param buf
+     * @param offset inclusive start position
+     * @param len    scan length, len <= 0 returns -1
+     * @return the absolute position of the first control byte, -1 if none
+     */
+    public int indexOfControlByte(byte[] buf, int offset, int len) {
+        final int to = offset + len;
+        int i = offset;
+        final int limit16 = to - 16;
+        for (; i <= limit16; i += 16) {
+            long v0 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, i);
+            long v1 = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, i + 8);
+            long h0 = (v0 - 0x2020202020202020L) & ~v0 & 0x8080808080808080L;
+            long h1 = (v1 - 0x2020202020202020L) & ~v1 & 0x8080808080808080L;
+            if ((h0 | h1) != 0) {
+                if (h0 != 0) {
+                    return i + offsetTokenBytes(h0);
+                }
+                return i + 8 + offsetTokenBytes(h1);
+            }
+        }
+        final int limit8 = to - 8;
+        for (; i <= limit8; i += 8) {
+            long v = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, i);
+            long hit = (v - 0x2020202020202020L) & ~v & 0x8080808080808080L;
+            if (hit != 0) {
+                return i + offsetTokenBytes(hit);
+            }
+        }
+        int rem = to - i;
+        if (rem > 0) {
+            if (i + 8 <= buf.length) {
+                // lanes beyond `to` are forced to 0xFF whose ~ is 0x00 so they can never be flagged
+                long v = JSONMemoryHandle.JSON_ENDIAN.getLong(buf, i) | (-1L << (rem << 3));
+                long hit = (v - 0x2020202020202020L) & ~v & 0x8080808080808080L;
+                if (hit != 0) {
+                    return i + offsetTokenBytes(hit);
+                }
+            } else {
+                for (; i < to; ++i) {
+                    if ((buf[i] & 0xE0) == 0) return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * reject raw control bytes (0x00-0x1F) in [fromIndex, endIndex),
+     * call it when endIndex is final (before return) so escaped quotes cannot hide later bytes;
+     * guard the call site with strictMode so the default path pays nothing;
+     *
+     * @param buf
+     * @param fromIndex inclusive start position
+     * @param endIndex  exclusive end position
+     */
+    public final void checkUnescapedControlBytes(byte[] buf, int fromIndex, int endIndex) {
+        int ctrlPos = indexOfControlByte(buf, fromIndex, endIndex - fromIndex);
+        if (ctrlPos != -1) {
+            throw new JSONException("Syntax error, at pos " + ctrlPos + ", unexpected unescaped control character in string");
+        }
     }
 
 //    /**
