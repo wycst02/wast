@@ -79,7 +79,8 @@ class JSONByteArrayWriter extends JSONWriter {
 
     private static class BufCache {
         byte[] cacheBytes;
-        boolean inUse;
+        /** Written outside the monitor on release, read under it on acquire: needs volatile. */
+        volatile boolean inUse;
         int index;
     }
 
