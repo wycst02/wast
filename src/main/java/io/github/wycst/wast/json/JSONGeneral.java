@@ -88,8 +88,8 @@ public final class JSONGeneral {
     final static byte[] HEX_DIGITS_REVERSE = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, -1, -1, -1, -1, -1, -1, -1, 10, 11, 12, 13, 14, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 10, 11, 12, 13, 14, 15};
 
     // cache keys
-    static final JSONKeyValueMap<String> KEY_32_TABLE = new JSONKeyValueMap<String>(4096);
-    static final JSONKeyValueMap<String> KEY_8_TABLE = new JSONKeyValueMap<String>(2048);
+    static final JSONKeyValueMap<String> KEY_32_TABLE = new JSONKeyValueMap<String>(1024);
+    static final JSONKeyValueMap<String> KEY_8_TABLE = new JSONKeyValueMap<String>(1024);
 
     static {
         for (int i = 0; i < ESCAPE_CHARS.length; i++) {

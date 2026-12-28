@@ -15,7 +15,7 @@ class JSONKeyValueMap<T> {
     final int capacity;
     final int mask;
     final EntryNode<T>[] valueEntryNodes;
-    int count;
+    volatile int count;
     final int maxCount;
 
     int primeValue;
@@ -160,36 +160,42 @@ class JSONKeyValueMap<T> {
     }
 
     public void putValue(String name, long keyHash, T value) {
+        if (count >= maxCount) {
+            return;
+        }
         synchronized (this) {
             if (count >= maxCount) {
                 return;
             }
-            count++;
-        }
-        int index = (int) (keyHash & mask);
-        EntryNode valueEntryNode = new EntryNode(name.toCharArray(), name.getBytes(), value, keyHash);
-        EntryNode oldEntryNode = valueEntryNodes[index];
-        valueEntryNodes[index] = valueEntryNode;
-        if (oldEntryNode != null) {
-            // use link table
-            valueEntryNode.next = oldEntryNode;
+            int index = (int) (keyHash & mask);
+            EntryNode valueEntryNode = new EntryNode(name.toCharArray(), name.getBytes(), value, keyHash);
+            EntryNode oldEntryNode = valueEntryNodes[index];
+            valueEntryNodes[index] = valueEntryNode;
+            if (oldEntryNode != null) {
+                // use link table
+                valueEntryNode.next = oldEntryNode;
+            }
+            ++count;
         }
     }
 
     public void putExactHashValue(long hash, T value) {
+        if (count >= maxCount) {
+            return;
+        }
         synchronized (this) {
             if (count >= maxCount) {
                 return;
             }
-            count++;
-        }
-        int index = (int) (hash & mask);
-        EntryNode valueEntryNode = new EntryNode(value, hash);
-        EntryNode oldEntryNode = valueEntryNodes[index];
-        valueEntryNodes[index] = valueEntryNode;
-        if (oldEntryNode != null) {
-            // use link table
-            valueEntryNode.next = oldEntryNode;
+            int index = (int) (hash & mask);
+            EntryNode valueEntryNode = new EntryNode(value, hash);
+            EntryNode oldEntryNode = valueEntryNodes[index];
+            valueEntryNodes[index] = valueEntryNode;
+            if (oldEntryNode != null) {
+                // use link table
+                valueEntryNode.next = oldEntryNode;
+            }
+            ++count;
         }
     }
 
